@@ -1,5 +1,6 @@
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../firebaseConfig.js'; // Ajusta el path si esdiferente
+import "../styles/login.css";
 
 export default function mostrarLogin() {
     const app = document.getElementById("app");

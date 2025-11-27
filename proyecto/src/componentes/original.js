@@ -1,74 +1,202 @@
-import { db } from '../firebaseConfig.js';
-import { collection, addDoc } from 'firebase/firestore';
-export default function mostrarOriginal() {
-    // Objeto base
-    let app = {
-        nombreapp: "Nombre de la app",
-        descripcion: "Aqui agregamos una descripción de 30 palabras",
-        icono: "https://cdn-icons-png.flaticon.com/512/2909/2909765.png",
-        integrantes: ["javier", "maria", "matt"],
-        actividad: "Capacitor Firebase",
-        url:
-            "https://drive.google.com/file/d/1Kl97mmRESu2GWPztzK2XdMvNR68vMQ00/view?usp=drive_link"
-    };
-    // Contenedor principal
-    const contenedor = document.getElementById("app");
-    contenedor.innerHTML = "";
-    // Crear formulario y salida
-    const form = document.createElement("div");
-    const resultado = document.createElement("pre");
-    resultado.textContent = JSON.stringify(app, null, 2);
+// original.js
+// Juego de trivia con temporizador, 3 vidas y reinicio usando la Open Trivia API
+// Guarda la mejor puntuación del usuario en Firebase
 
-    // Campos a editar
-    const campos = [
-        { key: "nombreapp", label: "Nombre de la app" },
-        { key: "descripcion", label: "Descripción" },
-        { key: "icono", label: "URL del ícono" },
-        { key: "actividad", label: "Actividad" },
-        { key: "url", label: "URL del proyecto" },
-    ];
-    // Crear inputs y etiquetas <p>
-    campos.forEach(({ key, label }) => {
-        const p = document.createElement("p");
-        p.textContent = label;
-        const input = document.createElement("input");
-        input.placeholder = label;
-        input.value = app[key];
-        input.oninput = () => {
-            app[key] = input.value;
-            resultado.textContent = JSON.stringify(app, null, 2);
-        };
-        form.appendChild(p);
-        form.appendChild(input);
+import { db } from "../firebaseConfig.js"; // ya tienes tu conexión configurada
+import { collection, addDoc, getDocs, query, orderBy, limit } from "firebase/firestore";
+import "../styles/original.css";
+
+const API_URL = "https://opentdb.com/api.php?amount=10&type=multiple";
+
+let questions = [];
+let currentIndex = 0;
+let score = 0;
+let lives = 3;
+let timer = 15;
+let interval = null;
+
+// Cargar preguntas desde la API
+export async function loadQuestions() {
+  try {
+    const response = await fetch(API_URL);
+    const data = await response.json();
+    questions = data.results;
+    currentIndex = 0;
+    score = 0;
+    return questions;
+  } catch (error) {
+    console.error("Error cargando las preguntas:", error);
+  }
+}
+
+// Iniciar temporizador
+export function startTimer(onTick, onTimeUp) {
+  clearInterval(interval);
+  timer = 15;
+  interval = setInterval(() => {
+    timer--;
+    onTick(timer);
+    if (timer <= 0) {
+      clearInterval(interval);
+      onTimeUp();
+    }
+  }, 1000);
+}
+
+export function stopTimer() {
+  clearInterval(interval);
+}
+
+// Obtener una pregunta actual
+export function getCurrentQuestion() {
+  return questions[currentIndex];
+}
+
+// Verifica la respuesta seleccionada
+export function checkAnswer(selected) {
+  const correct = questions[currentIndex].correct_answer;
+  const isCorrect = selected === correct;
+  if (isCorrect) score++;
+  if (!isCorrect) {
+    lives--;
+  }
+  currentIndex++;
+  return { isCorrect, correct };
+}
+
+// Saber si ya acabó el juego
+export function isGameFinished() {
+  return currentIndex >= questions.length || lives <= 0;
+}
+
+// Reiniciar el juego
+export function restartGame() {
+  currentIndex = 0;
+  score = 0;
+  lives = 3;
+  timer = 15;
+  clearInterval(interval);
+}
+
+// Guardar puntuación en Firebase
+import { getAuth } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
+
+export async function saveScore() {
+  try {
+    const auth = getAuth();
+    const user = auth.currentUser;
+
+    if (!user) {
+      console.warn("No hay usuario autenticado. No se puede guardar puntaje.");
+      return;
+    }
+
+    // Obtener nombre del usuario desde la colección "usuarios"
+    const refUsuario = doc(db, "usuarios", user.uid);
+    const snap = await getDoc(refUsuario);
+
+    let nombre = "Jugador";
+
+    if (snap.exists()) {
+      nombre = snap.data().nombre; // ← Nombre real registrado
+    }
+
+    await addDoc(collection(db, "scores"), {
+      uid: user.uid,
+      username: nombre,
+      score,
+      date: new Date().toISOString(),
     });
-    // Campo especial: integrantes
-    const pIntegrantes = document.createElement("p");
-    pIntegrantes.textContent = "Integrantes (separados por coma):";
-    const integrantesInput = document.createElement("input");
-    integrantesInput.value = app.integrantes.join(", ");
-    integrantesInput.placeholder = "Integrantes (separados por coma):";
-    integrantesInput.oninput = () => {
-        app.integrantes = integrantesInput.value.split(",").map(i =>
-            i.trim());
-        resultado.textContent = JSON.stringify(app, null, 2);
-    };
-    form.appendChild(pIntegrantes);
-    form.appendChild(integrantesInput);
-    // 🔘 Botón para guardar en Firebase
-    const botonGuardar = document.createElement("button");
-    botonGuardar.textContent = "Guardar en Firebase";
 
-    botonGuardar.onclick = async () => {
-        try {
-            await addDoc(collection(db, "proyectos"), app);
-            alert("✅ Datos guardados correctamente en Firebase!");
-        } catch (error) {
-            console.error("Error al guardar en Firebase:", error);
-            alert("❌ Ocurrió un error al guardar en Firebase.");
-        }
-    };
-    form.appendChild(botonGuardar);
-    // Agregar todo al contenedor
-    contenedor.appendChild(form);
-    contenedor.appendChild(resultado);
+    console.log("Puntuación guardada");
+  } catch (error) {
+    console.error("Error al guardar la puntuación:", error);
+  }
+}
+
+
+// Obtener el top 5 de puntuaciones
+export async function getTopScores(limitNumber = 10) {
+  try {
+    const q = query(
+      collection(db, "scores"),
+      orderBy("score", "desc"),
+      limit(limitNumber)
+    );
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(doc => doc.data());
+  } catch (error) {
+    console.error("Error obteniendo top de puntuaciones:", error);
+  }
+}
+
+
+// Export default para integrarse con main.js
+export default function mostrarOriginal() {
+  const app = document.getElementById("app");
+  app.innerHTML = `
+    <h2>Juego de Trivia</h2>
+    <div id="trivia-container"></div>
+    <button id="btnStart">Iniciar Juego</button>
+  `;
+
+  document.getElementById("btnStart").addEventListener("click", async () => {
+    await loadQuestions();
+    showQuestionUI();
+  });
+}
+
+// Renderizado de la UI
+function showQuestionUI() {
+  const cont = document.getElementById("trivia-container");
+  const q = getCurrentQuestion();
+
+  if (!q) return;
+
+  const answers = [...q.incorrect_answers, q.correct_answer].sort(() => Math.random() - 0.5);
+
+  cont.innerHTML = `
+    <h3>${q.question}</h3>
+    <div>Tiempo restante: <span id="timerDisplay">15</span>s</div>
+    <div>Vidas: ${lives}</div>
+    <div>Puntaje: ${score}</div>
+    <ul>
+      ${answers.map(a => `<li><button class='answer'>${a}</button></li>`).join('')}
+    </ul>
+  `;
+
+  const timerDisplay = document.getElementById("timerDisplay");
+  startTimer((t) => timerDisplay.textContent = t, finishGame);
+
+  document.querySelectorAll('.answer').forEach(btn => {
+    btn.addEventListener('click', () => {
+      stopTimer();
+      const res = checkAnswer(btn.textContent);
+      if (isGameFinished()) {
+        finishGame();
+      } else {
+        showQuestionUI();
+      }
+    });
+  });
+}
+
+// Finalización del juego
+async function finishGame() {
+  stopTimer();
+  await saveScore();
+
+  const cont = document.getElementById("trivia-container");
+  cont.innerHTML = `
+    <h2>Juego finalizado</h2>
+    <p>Puntaje final: ${score}</p>
+    <button id='btnRetry'>Reintentar</button>
+  `;
+
+  document.getElementById("btnRetry").addEventListener("click", async () => {
+    restartGame();
+    await loadQuestions();
+    showQuestionUI();
+  });
 }

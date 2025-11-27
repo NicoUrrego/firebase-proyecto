@@ -1,0 +1,80 @@
+/* login.css */
+/* Paleta de colores */
+:root {
+  --rojo: #b80c09;
+  --azul-oscuro: #0b4f6c;
+  --celeste: #01baef;
+  --blanco: #fbfbff;
+  --negro: #040f16;
+}
+
+/* Contenedor principal */
+#app > div {
+  max-width: 380px;
+  margin: 40px auto;
+  background: var(--blanco);
+  padding: 30px;
+  border-radius: 12px;
+  box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.15);
+  text-align: center;
+}
+
+/* Título */
+#app h2 {
+  color: var(--azul-oscuro);
+  margin-bottom: 20px;
+}
+
+/* Inputs */
+#app input {
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0;
+  border: 2px solid var(--azul-oscuro);
+  border-radius: 8px;
+  font-size: 1rem;
+  outline: none;
+  color: var(--negro);
+  background: #e8f6ff;
+  transition: 0.3s ease;
+}
+
+#app input:focus {
+  border-color: var(--celeste);
+  box-shadow: 0 0 6px var(--celeste);
+}
+
+/* Botón de login */
+#btnLogin {
+  width: 100%;
+  padding: 12px;
+  margin-top: 15px;
+  border: none;
+  border-radius: 8px;
+  background: var(--azul-oscuro);
+  color: var(--blanco);
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+#btnLogin:hover {
+  background: var(--celeste);
+  color: var(--negro);
+}
+
+/* Responsive */
+@media (max-width: 480px) {
+  #app > div {
+    margin: 20px;
+    padding: 20px;
+  }
+
+  #app h2 {
+    font-size: 1.6rem;
+  }
+
+  #btnLogin {
+    font-size: 1rem;
+  }
+}

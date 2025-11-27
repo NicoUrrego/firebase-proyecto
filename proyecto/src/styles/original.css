@@ -1,0 +1,119 @@
+/* original.css */
+/* Paleta de colores */
+:root {
+  --rojo: #b80c09;
+  --azul-oscuro: #0b4f6c;
+  --celeste: #01baef;
+  --blanco: #fbfbff;
+  --negro: #040f16;
+}
+
+/* Contenedor principal */
+#trivia-container {
+  max-width: 700px;
+  margin: 30px auto;
+  padding: 20px;
+  background: var(--blanco);
+  border-radius: 12px;
+  box-shadow: 0px 4px 10px rgba(0,0,0,0.15);
+}
+
+/* Título */
+#app h2 {
+  text-align: center;
+  color: var(--azul-oscuro);
+  margin-top: 20px;
+}
+
+/* Pregunta */
+#trivia-container h3 {
+  color: var(--negro);
+  text-align: center;
+  margin-bottom: 15px;
+  font-size: 1.3rem;
+}
+
+/* Info: tiempo, vidas, puntaje */
+#trivia-container > div {
+  font-size: 1.1rem;
+  margin: 8px 0;
+  text-align: center;
+  color: var(--azul-oscuro);
+  font-weight: bold;
+}
+
+/* Lista de respuestas */
+#trivia-container ul {
+  list-style: none;
+  padding: 0;
+  margin-top: 20px;
+}
+
+.answer {
+  width: 100%;
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 8px;
+  border: 2px solid var(--azul-oscuro);
+  background: #e8f6ff;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: 0.3s ease;
+}
+
+.answer:hover {
+  background: var(--celeste);
+  color: var(--negro);
+  transform: scale(1.02);
+}
+
+/* Botón inicial y botón de reintentar */
+#btnStart,
+#btnRetry {
+  display: block;
+  width: 70%;
+  margin: 20px auto;
+  padding: 12px;
+  font-size: 1.1rem;
+  background: var(--azul-oscuro);
+  color: var(--blanco);
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+#btnStart:hover,
+#btnRetry:hover {
+  background: var(--celeste);
+  color: var(--negro);
+  transform: scale(1.03);
+}
+
+/* Pantalla final del juego */
+#trivia-container h2 {
+  color: var(--rojo);
+  text-align: center;
+}
+
+#trivia-container p {
+  text-align: center;
+  font-size: 1.2rem;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  #trivia-container {
+    margin: 10px;
+    padding: 15px;
+  }
+
+  .answer {
+    font-size: 0.9rem;
+  }
+
+  #btnStart,
+  #btnRetry {
+    font-size: 1rem;
+  }
+}
